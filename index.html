@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Friends Directory</title>
+  <meta name="description" content="A private, real-time School Friends Directory powered by Firebase Authentication and Cloud Firestore." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-canvas: #000000;
+      --bg-canvas-alt: #0a0a0a;
+      --bg-card: #141414;
+      --bg-elevated: #2c2c2c;
+      --border-subtle: #2c2c2c;
+      --accent: #007bff;
+      --accent-hover: #0056b3;
+      --accent-soft: #87ceeb;
+      --text-primary: #f3f6fb;
+      --text-secondary: #a3b1c6;
+      --text-muted: #7d8b9e;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: rgba(10, 10, 10, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-canvas-alt);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-elevated);
+    }
+
+    .btn-danger {
+      background-color: rgba(127, 29, 29, 0.35);
+      border-color: rgba(153, 27, 27, 0.7);
+      color: #fecaca;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: rgba(153, 27, 27, 0.65);
+    }
+
+    .btn-danger-solid {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger-solid:hover:not(:disabled) {
+      background-color: var(--danger-hover);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* Config Warning Banner */
+    .config-banner {
+      max-width: 1152px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+    }
+
+    .alert {
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .alert-warning {
+      background-color: rgba(0, 123, 255, 0.12);
+      border-color: rgba(0, 123, 255, 0.45);
+      color: #d6ecff;
+    }
+
+    .alert-error {
+      background-color: rgba(127, 29, 29, 0.35);
+      border-color: rgba(185, 28, 28, 0.6);
+      color: #fecaca;
+    }
+
+    /* Auth Gate */
+    .auth-gate {
+      min-height: calc(100vh - 65px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 520px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .auth-kicker {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent-soft);
+      margin: 0;
+    }
+
+    .auth-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 6px 0 10px;
+      text-wrap: balance;
+    }
+
+    .auth-subtitle {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .auth-roles {
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .auth-roles strong {
+      display: block;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    /* Main Workspace */
+    .container {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .workspace-hero {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .workspace-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .workspace-title {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.015em;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-canvas-alt);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .role-badge.owner {
+      background-color: rgba(0, 123, 255, 0.15);
+      border-color: rgba(0, 123, 255, 0.5);
+      color: var(--accent-soft);
+    }
+
+    .user-meta {
+      margin: 6px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .user-meta span {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .workspace-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-box {
+      padding: 10px 16px;
+      background-color: var(--bg-canvas-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Search Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 540px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent-soft);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 12px 38px 12px 42px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      transition: border-color 160ms var(--ease-out);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .clear-search-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .filter-summary {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Grid & Friend Cards */
+    .friends-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .friend-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .friend-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 123, 255, 0.7);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--bg-elevated);
+      background: linear-gradient(135deg, rgba(0, 86, 179, 0.45), var(--bg-card));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 200ms var(--ease-out);
+    }
+
+    .friend-card:hover .avatar-circle img {
+      transform: scale(1.05);
+    }
+
+    .avatar-initials {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--accent-soft);
+      user-select: none;
+    }
+
+    .card-title-group {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .friend-name {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .friend-subtitle {
+      font-size: 0.78rem;
+      color: var(--accent-soft);
+      margin: 3px 0 0;
+    }
+
+    .card-details {
+      padding-top: 14px;
+      border-top: 1px solid rgba(44, 44, 44, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.875rem;
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #c7d1de;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .phone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .phone-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      min-width: 0;
+      transition: color 150ms var(--ease-out);
+    }
+
+    .phone-link:hover {
+      color: var(--accent-soft);
+    }
+
+    .card-actions {
+      padding-top: 12px;
+      border-top: 1px solid rgba(44, 44, 44, 0.85);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Empty & Skeleton States */
+    .empty-state {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-state h2 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .skeleton-bar {
+      height: 12px;
+      border-radius: 6px;
+      background-color: rgba(44, 44, 44, 0.7);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 490px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(44, 44, 44, 0.85);
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #c7d1de;
+      margin-bottom: 6px;
+    }
+
+    .field-group input {
+      width: 100%;
+      padding: 10px 14px;
+      background-color: var(--bg-canvas-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .field-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .modal-footer {
+      padding-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      background-color: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (max-width: 960px) {
+      .friends-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .friends-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-card {
+        padding: 24px;
+      }
+
+      .auth-roles {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand">School Friends</a>
+      <div>
+        <button id="header-signin-btn" type="button" class="btn btn-primary">
+          Sign in with Google
+        </button>
+        <button id="header-signout-btn" type="button" class="btn btn-secondary hidden">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="config-warning-wrap" class="config-banner hidden">
+    <div class="alert alert-warning">
+      <strong>Firebase Configuration Needed:</strong> Open this HTML file in a code editor and replace the placeholder values inside <code>firebaseConfig</code> with your Firebase project credentials.
+    </div>
+  </div>
+
+  <!-- Signed-out Gate -->
+  <main id="auth-gate" class="auth-gate">
+    <section class="auth-card">
+      <div>
+        <p class="auth-kicker">Private Classmates Network</p>
+        <h1 class="auth-title">School Friends Directory</h1>
+        <p class="auth-subtitle">
+          Sign in with your Google account to browse school friends' contact details, search addresses and phone numbers, and sync updates in real time.
+        </p>
+      </div>
+
+      <div id="auth-error-box" class="alert alert-error hidden" role="alert"></div>
+
+      <button id="gate-signin-btn" type="button" class="btn btn-primary" style="width: 100%; padding: 13px 20px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z" />
+        </svg>
+        <span>Sign in with Google</span>
+      </button>
+
+      <div class="auth-roles">
+        <div>
+          <strong>Owner / Admin</strong>
+          <span>afroztariqhnd@gmail.com can add, edit, and delete friend records.</span>
+        </div>
+        <div>
+          <strong>Viewer Access</strong>
+          <span>Other signed-in Google accounts have read-only search and viewing access.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Authenticated Directory Workspace -->
+  <main id="directory-view" class="container hidden">
+    <section class="workspace-hero">
+      <div>
+        <div class="workspace-title-row">
+          <h1 class="workspace-title">School Friends Directory</h1>
+          <span id="role-badge" class="role-badge">Viewer</span>
+        </div>
+        <p class="user-meta">
+          Signed in as <span id="user-display"></span>
+        </p>
+      </div>
+
+      <div class="workspace-actions">
+        <div class="stat-box">
+          <span class="stat-label">Total Friends</span>
+          <span id="total-count" class="stat-value tabular-nums">0</span>
+        </div>
+        <button id="add-friend-btn" type="button" class="btn btn-primary hidden">
+          + Add Friend
+        </button>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          class="search-input"
+          placeholder="Search by name, address, or phone number..."
+          aria-label="Search school friends"
+        />
+        <button id="clear-search-btn" type="button" class="clear-search-btn hidden" aria-label="Clear search">
+          &times;
+        </button>
+      </div>
+      <p id="filter-summary" class="filter-summary tabular-nums">Loading friends...</p>
+    </section>
+
+    <div id="firestore-error-box" class="alert alert-error hidden" role="alert"></div>
+
+    <section id="friends-grid" class="friends-grid" aria-live="polite"></section>
+
+    <section id="empty-state" class="empty-state hidden">
+      <h2 id="empty-title">Your School Friends Directory is empty</h2>
+      <p id="empty-description"></p>
+      <button id="empty-action-btn" type="button" class="btn btn-secondary hidden"></button>
+    </section>
+  </main>
+
+  <!-- Owner-Only Add/Edit Modal -->
+  <div id="friend-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Add School Friend</h2>
+        <button id="close-modal-btn" type="button" class="btn btn-secondary btn-sm" aria-label="Close modal">
+          Close
+        </button>
+      </div>
+      <form id="friend-form" class="modal-body">
+        <div class="preview-row">
+          <div id="preview-avatar" class="avatar-circle">
+            <span id="preview-initials" class="avatar-initials">SF</span>
+            <img id="preview-img" class="hidden" alt="Friend photo preview" referrerpolicy="no-referrer" />
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);">
+            <strong style="color: var(--text-primary); display: block; margin-bottom: 2px;">Live Photo Preview</strong>
+            Paste an image URL below or leave blank for an initials avatar.
+          </div>
+        </div>
+
+        <div id="modal-error-box" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="field-group">
+          <label for="input-photo-url">Photo URL (optional)</label>
+          <input id="input-photo-url" type="url" maxlength="2048" placeholder="https://example.com/photo.jpg" />
+        </div>
+
+        <div class="field-group">
+          <label for="input-name">Full Name *</label>
+          <input id="input-name" type="text" required maxlength="100" placeholder="e.g., Rohan Sharma" />
+        </div>
+
+        <div class="field-group">
+          <label for="input-address">Address *</label>
+          <input id="input-address" type="text" required maxlength="240" placeholder="e.g., 42 Maple Avenue, Springfield" />
+        </div>
+
+        <div class="field-group">
+          <label for="input-phone">Phone Number *</label>
+          <input id="input-phone" type="tel" required maxlength="30" placeholder="e.g., +91 98765 43210" style="font-family: var(--font-mono);" />
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancel-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="save-friend-btn" type="submit" class="btn btn-primary">Save Friend</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner-Only Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-panel" style="max-width: 420px;">
+      <div class="modal-body">
+        <h2 id="delete-title" class="modal-title">Remove Friend Entry</h2>
+        <p id="delete-message" style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; margin: 0;"></p>
+        <div class="modal-footer">
+          <button id="cancel-delete-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="confirm-delete-btn" type="button" class="btn btn-danger-solid">Delete Friend</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- =========================================================================
+    COPY-PASTEABLE FIRESTORE SECURITY RULES
+    Paste these rules into Firebase Console -> Firestore Database -> Rules
+  ==============================================================================
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /{document=**} {
+        allow read, write: if false;
+      }
+
+      function isVerifiedUser() {
+        return request.auth != null && request.auth.token.email_verified == true;
+      }
+
+      function isOwnerAdmin() {
+        return isVerifiedUser() && request.auth.token.email == 'afroztariqhnd@gmail.com';
+      }
+
+      function isValidFriend(data) {
+        return data.keys().hasAll(['name', 'address', 'phone', 'photoUrl', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'address', 'phone', 'photoUrl', 'createdAt', 'updatedAt'])
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+          && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+          && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 30
+          && data.photoUrl is string && data.photoUrl.size() <= 2048
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      match /friends/{friendId} {
+        allow read: if isVerifiedUser();
+
+        allow create: if isOwnerAdmin()
+          && isValidFriend(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isOwnerAdmin()
+          && isValidFriend(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'address', 'phone', 'photoUrl', 'updatedAt'])
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isOwnerAdmin();
+      }
+    }
+  }
+  ========================================================================== -->
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      onAuthStateChanged,
+      signInWithPopup,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    import {
+      addDoc,
+      collection,
+      deleteDoc,
+      doc,
+      getFirestore,
+      limit,
+      onSnapshot,
+      orderBy,
+      query,
+      serverTimestamp,
+      updateDoc,
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+    // =========================================================================
+    // PASTE YOUR FIREBASE PROJECT CONFIGURATION BELOW
+    // Find this in Firebase Console -> Project Settings -> Your Apps -> Web App
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: 'YOUR_API_KEY',
+      authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
+      messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+      appId: 'YOUR_APP_ID',
+    };
+
+    const OWNER_EMAIL = 'afroztariqhnd@gmail.com';
+    const isConfigPlaceholder =
+      !firebaseConfig.apiKey ||
+      firebaseConfig.apiKey === 'YOUR_API_KEY' ||
+      firebaseConfig.projectId === 'YOUR_PROJECT_ID';
+
+    if (isConfigPlaceholder) {
+      document.getElementById('config-warning-wrap').classList.remove('hidden');
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    // Application state
+    let currentUser = null;
+    let isOwner = false;
+    let friendsList = [];
+    let unsubscribeFriends = null;
+    let editingFriendId = null;
+    let pendingDeleteFriend = null;
+    let toastTimer = null;
+
+    // DOM references
+    const headerSignInBtn = document.getElementById('header-signin-btn');
+    const headerSignOutBtn = document.getElementById('header-signout-btn');
+    const gateSignInBtn = document.getElementById('gate-signin-btn');
+    const authGate = document.getElementById('auth-gate');
+    const authErrorBox = document.getElementById('auth-error-box');
+    const directoryView = document.getElementById('directory-view');
+    const roleBadge = document.getElementById('role-badge');
+    const userDisplay = document.getElementById('user-display');
+    const totalCount = document.getElementById('total-count');
+    const addFriendBtn = document.getElementById('add-friend-btn');
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+    const filterSummary = document.getElementById('filter-summary');
+    const firestoreErrorBox = document.getElementById('firestore-error-box');
+    const friendsGrid = document.getElementById('friends-grid');
+    const emptyState = document.getElementById('empty-state');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptyDescription = document.getElementById('empty-description');
+    const emptyActionBtn = document.getElementById('empty-action-btn');
+
+    const friendModal = document.getElementById('friend-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const friendForm = document.getElementById('friend-form');
+    const modalErrorBox = document.getElementById('modal-error-box');
+    const inputPhotoUrl = document.getElementById('input-photo-url');
+    const inputName = document.getElementById('input-name');
+    const inputAddress = document.getElementById('input-address');
+    const inputPhone = document.getElementById('input-phone');
+    const previewImg = document.getElementById('preview-img');
+    const previewInitials = document.getElementById('preview-initials');
+    const saveFriendBtn = document.getElementById('save-friend-btn');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-modal-btn');
+
+    const deleteModal = document.getElementById('delete-modal');
+    const deleteMessage = document.getElementById('delete-message');
+    const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2600);
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'SF';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function isValidHttpUrl(value) {
+      if (!value) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function updateModalPhotoPreview() {
+      const url = inputPhotoUrl.value.trim();
+      const initials = getInitials(inputName.value.trim() || 'School Friend');
+      previewInitials.textContent = initials;
+
+      if (url && isValidHttpUrl(url)) {
+        previewImg.src = url;
+        previewImg.classList.remove('hidden');
+        previewInitials.classList.add('hidden');
+      } else {
+        previewImg.removeAttribute('src');
+        previewImg.classList.add('hidden');
+        previewInitials.classList.remove('hidden');
+      }
+    }
+
+    previewImg.addEventListener('error', () => {
+      previewImg.classList.add('hidden');
+      previewInitials.classList.remove('hidden');
+    });
+
+    inputPhotoUrl.addEventListener('input', updateModalPhotoPreview);
+    inputName.addEventListener('input', updateModalPhotoPreview);
+
+    function renderSkeletons() {
+      friendsGrid.innerHTML = '';
+      emptyState.classList.add('hidden');
+      for (let i = 0; i < 6; i++) {
+        const card = document.createElement('div');
+        card.className = 'friend-card';
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="avatar-circle"></div>
+            <div class="card-title-group">
+              <div class="skeleton-bar" style="width: 70%; margin-bottom: 8px;"></div>
+              <div class="skeleton-bar" style="width: 35%; height: 10px;"></div>
+            </div>
+          </div>
+          <div class="card-details">
+            <div class="skeleton-bar" style="width: 90%;"></div>
+            <div class="skeleton-bar" style="width: 55%;"></div>
+          </div>
+        `;
+        friendsGrid.appendChild(card);
+      }
+    }
+
+    function createAvatarElement(name, photoUrl) {
+      const circle = document.createElement('div');
+      circle.className = 'avatar-circle';
+
+      const initials = document.createElement('span');
+      initials.className = 'avatar-initials';
+      initials.textContent = getInitials(name);
+
+      if (photoUrl && photoUrl.trim()) {
+        const img = document.createElement('img');
+        img.src = photoUrl.trim();
+        img.alt = `${name} portrait`;
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => {
+          img.remove();
+          circle.appendChild(initials);
+        });
+        circle.appendChild(img);
+      } else {
+        circle.appendChild(initials);
+      }
+
+      return circle;
+    }
+
+    function renderFriends() {
+      const term = searchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', term.length === 0);
+
+      const filtered = term
+        ? friendsList.filter((f) =>
+            f.name.toLowerCase().includes(term) ||
+            f.address.toLowerCase().includes(term) ||
+            f.phone.toLowerCase().includes(term)
+          )
+        : friendsList;
+
+      totalCount.textContent = String(friendsList.length);
+      filterSummary.textContent = term
+        ? `Showing ${filtered.length} of ${friendsList.length} friends`
+        : `${friendsList.length} ${friendsList.length === 1 ? 'friend' : 'friends'} synced live`;
+
+      friendsGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (term) {
+          emptyTitle.textContent = 'No matching friends found';
+          emptyDescription.textContent = `No school friends matched "${searchInput.value.trim()}". Try searching another name, address, or phone digit.`;
+          emptyActionBtn.textContent = 'Clear Search';
+          emptyActionBtn.classList.remove('hidden');
+          emptyActionBtn.onclick = () => {
+            searchInput.value = '';
+            renderFriends();
+          };
+        } else {
+          emptyTitle.textContent = 'Your School Friends Directory is empty';
+          emptyDescription.textContent = isOwner
+            ? 'Add your first school friend with their photo, address, and phone number.'
+            : 'The directory owner has not added any school friends yet.';
+          if (isOwner) {
+            emptyActionBtn.textContent = '+ Add First Friend';
+            emptyActionBtn.classList.remove('hidden');
+            emptyActionBtn.onclick = () => openFriendModal(null);
+          } else {
+            emptyActionBtn.classList.add('hidden');
+          }
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      filtered.forEach((friend) => {
+        const card = document.createElement('article');
+        card.className = 'friend-card';
+
+        const top = document.createElement('div');
+        const header = document.createElement('div');
+        header.className = 'card-header';
+        header.appendChild(createAvatarElement(friend.name, friend.photoUrl));
+
+        const titleGroup = document.createElement('div');
+        titleGroup.className = 'card-title-group';
+        const nameEl = document.createElement('h2');
+        nameEl.className = 'friend-name';
+        nameEl.textContent = friend.name;
+        const subEl = document.createElement('p');
+        subEl.className = 'friend-subtitle';
+        subEl.textContent = 'School Friend';
+        titleGroup.append(nameEl, subEl);
+        header.appendChild(titleGroup);
+
+        const details = document.createElement('div');
+        details.className = 'card-details';
+
+        const addressRow = document.createElement('div');
+        addressRow.className = 'detail-row';
+        addressRow.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#87ceeb" stroke-width="2" style="flex-shrink:0;margin-top:3px;" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+        const addressText = document.createElement('span');
+        addressText.textContent = friend.address;
+        addressRow.appendChild(addressText);
+
+        const phoneRow = document.createElement('div');
+        phoneRow.className = 'phone-row';
+
+        const phoneLink = document.createElement('a');
+        phoneLink.className = 'phone-link';
+        const sanitizedTel = friend.phone.replace(/[^+\d]/g, '') || friend.phone;
+        phoneLink.href = `tel:${sanitizedTel}`;
+        phoneLink.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#87ceeb" stroke-width="2" style="flex-shrink:0;" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+        const phoneText = document.createElement('span');
+        phoneText.textContent = friend.phone;
+        phoneLink.appendChild(phoneText);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-secondary btn-sm';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', () => {
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(friend.phone);
+          }
+          showToast(`Copied ${friend.name}'s phone number`);
+        });
+
+        phoneRow.append(phoneLink, copyBtn);
+        details.append(addressRow, phoneRow);
+
+        top.append(header, details);
+        card.appendChild(top);
+
+        // Strictly render Edit and Delete controls only for Owner/Admin
+        if (isOwner) {
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-secondary btn-sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => openFriendModal(friend));
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'btn btn-danger btn-sm';
+          deleteBtn.textContent = 'Delete';
+          deleteBtn.addEventListener('click', () => openDeleteModal(friend));
+
+          actions.append(editBtn, deleteBtn);
+          card.appendChild(actions);
+        }
+
+        friendsGrid.appendChild(card);
+      });
+    }
+
+    function openFriendModal(friend) {
+      if (!isOwner) return;
+      editingFriendId = friend ? friend.id : null;
+      modalTitle.textContent = friend ? 'Edit School Friend' : 'Add School Friend';
+      saveFriendBtn.textContent = friend ? 'Save Changes' : 'Add Friend';
+      inputPhotoUrl.value = friend ? friend.photoUrl || '' : '';
+      inputName.value = friend ? friend.name : '';
+      inputAddress.value = friend ? friend.address : '';
+      inputPhone.value = friend ? friend.phone : '';
+      modalErrorBox.classList.add('hidden');
+      updateModalPhotoPreview();
+      friendModal.classList.remove('hidden');
+      inputName.focus();
+    }
+
+    function closeFriendModal() {
+      friendModal.classList.add('hidden');
+      editingFriendId = null;
+    }
+
+    function openDeleteModal(friend) {
+      if (!isOwner) return;
+      pendingDeleteFriend = friend;
+      deleteMessage.textContent = `Are you sure you want to remove ${friend.name} from your School Friends Directory? This action cannot be undone.`;
+      deleteModal.classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      deleteModal.classList.add('hidden');
+      pendingDeleteFriend = null;
+    }
+
+    async function handleGoogleSignIn() {
+      if (isConfigPlaceholder) {
+        authErrorBox.textContent = 'Please paste your Firebase project configuration into firebaseConfig inside this HTML file first.';
+        authErrorBox.classList.remove('hidden');
+        return;
+      }
+      authErrorBox.classList.add('hidden');
+      gateSignInBtn.disabled = true;
+      headerSignInBtn.disabled = true;
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        authErrorBox.textContent = err?.message || 'Google Sign-In failed.';
+        authErrorBox.classList.remove('hidden');
+      } finally {
+        gateSignInBtn.disabled = false;
+        headerSignInBtn.disabled = false;
+      }
+    }
+
+    async function handleSignOut() {
+      try {
+        await signOut(auth);
+        showToast('Signed out');
+      } catch (err) {
+        showToast(err?.message || 'Failed to sign out');
+      }
+    }
+
+    function startRealtimeFriendsListener() {
+      if (unsubscribeFriends) unsubscribeFriends();
+      renderSkeletons();
+      firestoreErrorBox.classList.add('hidden');
+
+      const q = query(collection(db, 'friends'), orderBy('name', 'asc'), limit(200));
+      unsubscribeFriends = onSnapshot(
+        q,
+        (snapshot) => {
+          friendsList = snapshot.docs.map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              name: String(d.name || ''),
+              address: String(d.address || ''),
+              phone: String(d.phone || ''),
+              photoUrl: String(d.photoUrl || ''),
+            };
+          });
+          firestoreErrorBox.classList.add('hidden');
+          renderFriends();
+        },
+        (err) => {
+          friendsGrid.innerHTML = '';
+          firestoreErrorBox.textContent = err?.message || 'Failed to load friends from Firestore.';
+          firestoreErrorBox.classList.remove('hidden');
+        }
+      );
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user) {
+        isOwner = false;
+        if (unsubscribeFriends) {
+          unsubscribeFriends();
+          unsubscribeFriends = null;
+        }
+        friendsList = [];
+        authGate.classList.remove('hidden');
+        directoryView.classList.add('hidden');
+        headerSignInBtn.classList.remove('hidden');
+        headerSignOutBtn.classList.add('hidden');
+        return;
+      }
+
+      isOwner =
+        Boolean(user.email) &&
+        user.email.toLowerCase() === OWNER_EMAIL.toLowerCase() &&
+        user.emailVerified === true;
+
+      authGate.classList.add('hidden');
+      directoryView.classList.remove('hidden');
+      headerSignInBtn.classList.add('hidden');
+      headerSignOutBtn.classList.remove('hidden');
+
+      userDisplay.textContent = user.displayName ? `${user.displayName} (${user.email})` : user.email;
+      roleBadge.textContent = isOwner ? 'Owner / Admin' : 'Viewer (Read-Only)';
+      roleBadge.classList.toggle('owner', isOwner);
+      addFriendBtn.classList.toggle('hidden', !isOwner);
+
+      startRealtimeFriendsListener();
+    });
+
+    friendForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!isOwner) return;
+
+      const name = inputName.value.trim();
+      const address = inputAddress.value.trim();
+      const phone = inputPhone.value.trim();
+      const photoUrl = inputPhotoUrl.value.trim();
+
+      if (!name || !address || phone.length < 3 || !isValidHttpUrl(photoUrl)) {
+        modalErrorBox.textContent = 'Please provide a valid name, address, phone number (3+ chars), and optional http(s) photo URL.';
+        modalErrorBox.classList.remove('hidden');
+        return;
+      }
+
+      modalErrorBox.classList.add('hidden');
+      saveFriendBtn.disabled = true;
+      saveFriendBtn.textContent = 'Saving...';
+
+      try {
+        if (editingFriendId) {
+          await updateDoc(doc(db, 'friends', editingFriendId), {
+            name,
+            address,
+            phone,
+            photoUrl,
+            updatedAt: serverTimestamp(),
+          });
+          showToast(`Updated ${name}`);
+        } else {
+          await addDoc(collection(db, 'friends'), {
+            name,
+            address,
+            phone,
+            photoUrl,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          showToast(`Added ${name} to directory`);
+        }
+        closeFriendModal();
+      } catch (err) {
+        modalErrorBox.textContent = err?.message || 'Unable to save record.';
+        modalErrorBox.classList.remove('hidden');
+      } finally {
+        saveFriendBtn.disabled = false;
+        saveFriendBtn.textContent = editingFriendId ? 'Save Changes' : 'Add Friend';
+      }
+    });
+
+    confirmDeleteBtn.addEventListener('click', async () => {
+      if (!isOwner || !pendingDeleteFriend) return;
+      const target = pendingDeleteFriend;
+      confirmDeleteBtn.disabled = true;
+      confirmDeleteBtn.textContent = 'Removing...';
+      try {
+        await deleteDoc(doc(db, 'friends', target.id));
+        closeDeleteModal();
+        showToast(`Removed ${target.name}`);
+      } catch (err) {
+        firestoreErrorBox.textContent = err?.message || 'Unable to delete record.';
+        firestoreErrorBox.classList.remove('hidden');
+        closeDeleteModal();
+      } finally {
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.textContent = 'Delete Friend';
+      }
+    });
+
+    headerSignInBtn.addEventListener('click', handleGoogleSignIn);
+    gateSignInBtn.addEventListener('click', handleGoogleSignIn);
+    headerSignOutBtn.addEventListener('click', handleSignOut);
+    addFriendBtn.addEventListener('click', () => openFriendModal(null));
+    closeModalBtn.addEventListener('click', closeFriendModal);
+    cancelModalBtn.addEventListener('click', closeFriendModal);
+    cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+    searchInput.addEventListener('input', renderFriends);
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      renderFriends();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeFriendModal();
+        closeDeleteModal();
+      }
+    });
+  </script>
+</body>
+</html>
